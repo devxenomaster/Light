@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CodeGlass AI</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+:root{
+  --bg:#07090f;
+  --glass:rgba(255,255,255,0.04);
+  --glass-border:rgba(255,255,255,0.12);
+  --text:#e8ecf4;
+  --muted:#9aa4bf;
+  --accent:#7c5cff;
+  --cyan:#35d6ff;
+  --emerald:#2ee59d;
+  --danger:#ff5c7a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
+body{position:relative}
+.orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:.45;pointer-events:none;z-index:0;animation:float 18s ease-in-out infinite}
+.orb.p{width:42vw;height:42vw;background:#7c5cff;left:-10vw;top:-10vw}
+.orb.c{width:38vw;height:38vw;background:#35d6ff;right:-8vw;top:10vw;animation-delay:-6s}
+.orb.e{width:34vw;height:34vw;background:#2ee59d;left:20vw;bottom:-12vw;animation-delay:-12s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(4vw,-3vw) scale(1.08)}66%{transform:translate(-3vw,5vw) scale(.95)}}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:280px 1fr;grid-template-rows:64px 1fr;height:100vh}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:rgba(7,9,15,.55);backdrop-filter:blur(20px);border-bottom:1px solid var(--glass-border)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
+.logo i{color:var(--accent)}
+.header-actions{display:flex;align-items:center;gap:12px}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:#666;box-shadow:0 0 10px currentColor;animation:pulse 1.6s infinite}
+.dot.ok{background:var(--emerald);color:var(--emerald)}
+.dot.bad{background:var(--danger);color:var(--danger)}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.6}}
+.icon-btn{background:var(--glass);border:1px solid var(--glass-border);color:var(--text);padding:8px 10px;border-radius:12px;cursor:pointer;transition:.2s;backdrop-filter:blur(20px)}
+.icon-btn:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.25)}
+.sidebar{background:rgba(7,9,15,.35);backdrop-filter:blur(20px);border-right:1px solid var(--glass-border);padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.sidebar h3{margin:0 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.card{background:var(--glass);border:1px solid var(--glass-border);border-radius:16px;padding:12px;backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.select,.input{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--glass-border);color:var(--text);padding:10px 12px;border-radius:12px;outline:none}
+.select:focus,.input:focus{border-color:var(--accent)}
+.file-list{max-height:42vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.file-item{padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13px;color:var(--muted);transition:.15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-item:hover,.file-item.active{background:rgba(124,92,255,.18);color:var(--text)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quick button{background:rgba(255,255,255,.05);border:1px solid var(--glass-border);color:var(--text);padding:10px;border-radius:12px;cursor:pointer;font-size:12px;transition:.2s}
+.quick button:hover{transform:translateY(-2px);background:rgba(124,92,255,.18)}
+.main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px;overflow:hidden}
+.panel{display:flex;flex-direction:column;min-height:0;background:rgba(7,9,15,.25);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:20px;overflow:hidden}
+.panel-header{padding:12px 14px;border-bottom:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.chat-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:92%;padding:12px 14px;border-radius:16px;line-height:1.55;font-size:14px}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,rgba(124,92,255,.35),rgba(53,214,255,.2));border:1px solid rgba(255,255,255,.12)}
+.msg.assistant{align-self:flex-start;background:rgba(255,255,255,.05);border:1px solid var(--glass-border)}
+.msg pre{margin:10px 0 0;position:relative}
+.code-toolbar{display:flex;gap:8px;margin-bottom:6px;justify-content:flex-end}
+.code-toolbar button{background:rgba(255,255,255,.08);border:1px solid var(--glass-border);color:var(--text);padding:5px 9px;border-radius:8px;font-size:11px;cursor:pointer}
+.code-toolbar button:hover{background:rgba(124,92,255,.25)}
+.chat-input{display:flex;gap:10px;padding:12px;border-top:1px solid var(--glass-border)}
+.chat-input textarea{flex:1;resize:none;min-height:44px;max-height:120px;background:rgba(0,0,0,.35);border:1px solid var(--glass-border);color:var(--text);padding:12px;border-radius:14px;outline:none}
+.send-btn{background:linear-gradient(135deg,var(--accent),var(--cyan));border:none;color:#07090f;font-weight:700;padding:0 18px;border-radius:14px;cursor:pointer}
+.editor-area{flex:1;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.editor-meta{display:flex;gap:10px;align-items:center}
+.path-input{flex:1}
+.commit-row{display:flex;gap:10px}
+.commit-msg{flex:1}
+.code-editor{flex:1;width:100%;background:rgba(0,0,0,.45);border:1px solid var(--glass-border);color:#d7dae0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;padding:14px;border-radius:14px;resize:none;outline:none;min-height:220px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50}
+.modal{width:min(720px,92vw);background:rgba(10,13,22,.85);backdrop-filter:blur(24px);border:1px solid var(--glass-border);border-radius:22px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);transform:translateY(20px);opacity:0;transition:.25s}
+.modal-backdrop.show .modal{transform:translateY(0);opacity:1}
+.modal.show{display:flex}
+.modal-backdrop.show{display:flex}
+.modal h2{margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;color:var(--muted)}
+.pw-wrap{position:relative}
+.pw-wrap .toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.primary{background:linear-gradient(135deg,var(--accent),var(--cyan));border:none;color:#07090f;font-weight:700;padding:10px 16px;border-radius:12px;cursor:pointer}
+.ghost{background:rgba(255,255,255,.06);border:1px solid var(--glass-border);color:var(--text);padding:10px 16px;border-radius:12px;cursor:pointer}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{padding:6px 10px;border-radius:999px;font-size:12px;border:1px solid var(--glass-border);background:rgba(255,255,255,.05)}
+.badge.ok{color:var(--emerald);border-color:rgba(46,229,157,.4)}
+.badge.bad{color:var(--danger);border-color:rgba(255,92,122,.4)}
+.hamburger{display:none}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:64px;bottom:0;width:290px;transform:translateX(-100%);transition:.25s;z-index:40}
+  .sidebar.open{transform:translateX(0)}
+  .main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .hamburger{display:inline-flex}
+}
+</style>
+</head>
+<body>
+<div class="orb p"></div><div class="orb c"></div><div class="orb e"></div>
+<div class="app">
+  <header>
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="icon-btn hamburger" onclick="toggleSidebar()"><i data-lucide="menu"></i></button>
+      <div class="logo"><i data-lucide="sparkles"></i> CodeGlass AI</div>
+    </div>
+    <div class="header-actions">
+      <div class="status"><span class="dot" id="llmDot"></span> LLM</div>
+      <div class="status"><span class="dot" id="ghDot"></span> GitHub</div>
+      <button class="icon-btn" onclick="openSettings()"><i data-lucide="settings"></i></button>
+    </div>
+  </header>
+  <aside class="sidebar" id="sidebar">
+    <div>
+      <h3>GitHub Repository</h3>
+      <div class="card">
+        <select class="select" id="repoSelect"><option value="">Select repository</option></select>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="ghost" style="flex:1" onclick="loadRepos()">Refresh</button>
+          <button class="primary" style="flex:1" onclick="newFile()">+ New File</button>
+        </div>
+        <div class="file-list" id="fileList"></div>
+      </div>
+    </div>
+    <div>
+      <h3>Quick Actions</h3>
+      <div class="quick">
+        <button onclick="quickPrompt('Explain this code in detail with examples.')">Explain Code</button>
+        <button onclick="quickPrompt('Find bugs and fix them. Return corrected code.')">Fix Bugs</button>
+        <button onclick="quickPrompt('Optimize for performance and readability.')">Optimize</button>
+        <button onclick="quickPrompt('Generate clean HTML/CSS/JS for this requirement.')">Generate UI</button>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <section class="panel">
+      <div class="panel-header"><span>AI Chat</span><span id="modelLabel" style="font-size:12px;color:var(--muted)"></span></div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <div class="chat-input">
+        <textarea id="chatInput" placeholder="Ask about code, request changes..."></textarea>
+        <button class="send-btn" onclick="sendMessage()">Send</button>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-header"><span>Live Editor & Push</span></div>
+      <div class="editor-area">
+        <div class="editor-meta">
+          <input class="input path-input" id="filePath" placeholder="path/to/file.ext" />
+        </div>
+        <textarea class="code-editor" id="codeEditor" spellcheck="false"></textarea>
+        <div class="commit-row">
+          <input class="input commit-msg" id="commitMsg" placeholder="Commit message" value="Update via CodeGlass AI" />
+          <button class="primary" onclick="commitPush()">Commit & Push</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modal">
+    <h2>Settings</h2>
+    <div class="grid2">
+      <div class="field"><label>LLM API Base URL</label><input class="input" id="sBase" placeholder="http://127.0.0.1:3001/v1"></div>
+      <div class="field"><label>Model Name</label>
+        <div style="display:flex;gap:8px"><input class="input" id="sModel" placeholder="qwen-3.8-27b"><button class="ghost" onclick="fetchModels()">Fetch</button></div>
+      </div>
+      <div class="field"><label>LLM API Key</label><div class="pw-wrap"><input class="input" id="sLlmKey" type="password"><button class="toggle" onclick="togglePw('sLlmKey',this)">show</button></div></div>
+      <div class="field"><label>GitHub Username</label><input class="input" id="sGhUser" placeholder="auto from token"></div>
+      <div class="field" style="grid-column:1/-1"><label>GitHub Personal Access Token</label><div class="pw-wrap"><input class="input" id="sGhToken" type="password"><button class="toggle" onclick="togglePw('sGhToken',this)">show</button></div></div>
+    </div>
+    <div class="badges" id="badges"></div>
+    <div class="modal-actions">
+      <button class="ghost" onclick="closeSettings()">Cancel</button>
+      <button class="primary" onclick="saveAndTest()">Save & Test Connections</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const storage = {
+  get:k=>localStorage.getItem(k)||'',
+  set:(k,v)=>localStorage.setItem(k,v)
+};
+let messages = [{role:'system',content:'You are CodeGlass AI, an expert coding assistant. Provide clean, production-ready code and concise explanations.'}];
+
+function toggleSidebar(){ $('sidebar').classList.toggle('open'); }
+function openSettings(){ loadSettings(); $('modalBackdrop').classList.add('show'); }
+function closeSettings(){ $('modalBackdrop').classList.remove('show'); }
+function togglePw(id,btn){ const i=$(id); i.type=i.type==='password'?'text':'password'; btn.textContent=i.type==='password'?'show':'hide'; }
+
+function loadSettings(){
+  $('sBase').value = storage.get('llm_base') || 'http://127.0.0.1:3001/v1';
+  $('sLlmKey').value = storage.get('llm_key');
+  $('sModel').value = storage.get('llm_model') || 'qwen-3.8-27b';
+  $('sGhToken').value = storage.get('gh_token');
+  $('sGhUser').value = storage.get('gh_user');
+}
+function saveSettings(){
+  storage.set('llm_base',$('sBase').value.trim());
+  storage.set('llm_key',$('sLlmKey').value.trim());
+  storage.set('llm_model',$('sModel').value.trim());
+  storage.set('gh_token',$('sGhToken').value.trim());
+  storage.set('gh_user',$('sGhUser').value.trim());
+}
+function llmBase(){ return (storage.get('llm_base')||'http://127.0.0.1:3001/v1').replace(/\/$/,''); }
+function ghHeaders(){ return {'Authorization':`token ${storage.get('gh_token')}`,'Accept':'application/vnd.github+json'}; }
+
+async function fetchModels(){
+  try{
+    const r = await fetch(`${llmBase()}/models`,{headers:{'Authorization':`Bearer ${storage.get('llm_key')}`,'Accept':'application/json'}});
+    if(!r.ok) throw new Error(await r.text());
+    const d = await r.json();
+    const models = (d.data||d.models||[]).map(m=>m.id||m.name).filter(Boolean);
+    if(models.length){ $('sModel').value = models[0]; alert('Fetched models. First selected: '+models[0]); }
+    else alert('No models returned');
+  }catch(e){ alert('Model fetch failed: '+e.message); }
+}
+
+async function saveAndTest(){
+  saveSettings();
+  const badges=$('badges'); badges.innerHTML='';
+  let llmOk=false, ghOk=false;
+  try{
+    const r=await fetch(`${llmBase()}/models`,{headers:{'Authorization':`Bearer ${storage.get('llm_key')}`,'Accept':'application/json'}});
+    llmOk=r.ok;
+  }catch(e){ llmOk=false; }
+  try{
+    const r=await fetch('https://api.github.com/user',{headers:ghHeaders()});
+    if(r.ok){ const u=await r.json(); storage.set('gh_user',u.login); $('sGhUser').value=u.login; ghOk=true; }
+  }catch(e){ ghOk=false; }
+  badges.innerHTML += `<span class="badge ${llmOk?'ok':'bad'}">LLM ${llmOk?'Connected':'Failed'}</span>`;
+  badges.innerHTML += `<span class="badge ${ghOk?'ok':'bad'}">GitHub ${ghOk?'Connected':'Failed'}</span>`;
+  updateStatus();
+  if(ghOk) loadRepos();
+}
+
+function updateStatus(){
+  const llmDot=$('llmDot'), ghDot=$('ghDot');
+  llmDot.className='dot '+(storage.get('llm_key')?'ok':'bad');
+  ghDot.className='dot '+(storage.get('gh_token')?'ok':'bad');
+  $('modelLabel').textContent = storage.get('llm_model')||'';
+}
+updateStatus();
+
+async function loadRepos(){
+  if(!storage.get('gh_token')) return;
+  try{
+    const r=await fetch('https://api.github.com/user/repos?per_page=100&sort=updated',{headers:ghHeaders()});
+    if(!r.ok) throw new Error(await r.text());
+    const repos=await r.json();
+    const sel=$('repoSelect');
+    const current=sel.value;
+    sel.innerHTML='<option value="">Select repository</option>';
+    repos.forEach(repo=>{
+      const o=document.createElement('option');
+      o.value=repo.full_name; o.textContent=repo.full_name;
+      sel.appendChild(o);
+    });
+    if(current) sel.value=current;
+    sel.onchange=()=>loadFiles(sel.value);
+  }catch(e){ alert('Repo load failed: '+e.message); }
+}
+
+async function loadFiles(fullName){
+  if(!fullName) return;
+  const [owner,repo]=fullName.split('/');
+  try{
+    const rr=await fetch(`https://api.github.com/repos/${owner}/${repo}`,{headers:ghHeaders()});
+    const repoData=await rr.json();
+    const branch=repoData.default_branch||'main';
+    const tr=await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`,{headers:ghHeaders()});
+    if(!tr.ok) throw new Error(await tr.text());
+    const tree=await tr.json();
+    const files=(tree.tree||[]).filter(t=>t.type==='blob');
+    const list=$('fileList'); list.innerHTML='';
+    files.forEach(f=>{
+      const div=document.createElement('div');
+      div.className='file-item'; div.textContent=f.path;
+      div.onclick=()=>loadFileContent(owner,repo,f.path,branch);
+      list.appendChild(div);
+    });
+  }catch(e){ alert('File tree failed: '+e.message); }
+}
+
+async function loadFileContent(owner,repo,path,branch){
+  try{
+    const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path).replace(/%2F/g,'/')}?ref=${branch||''}`,{headers:ghHeaders()});
+    if(!r.ok) throw new Error(await r.text());
+    const d=await r.json();
+    const content=decodeURIComponent(escape(atob(d.content.replace(/\n/g,''))));
+    $('filePath').value=path;
+    $('codeEditor').value=content;
+    document.querySelectorAll('.file-item').forEach(x=>x.classList.toggle('active',x.textContent===path));
+  }catch(e){ alert('File load failed: '+e.message); }
+}
+
+function newFile(){
+  $('filePath').value='new-file.js';
+  $('codeEditor').value='';
+}
+
+async function commitPush(){
+  const fullName=$('repoSelect').value;
+  if(!fullName){ alert('Select a repository first.'); return; }
+  const [owner,repo]=fullName.split('/');
+  const path=$('filePath').value.trim();
+  if(!path){ alert('Enter a file path.'); return; }
+  const content=$('codeEditor').value;
+  const message=$('commitMsg').value.trim()||'Update via CodeGlass AI';
+  try{
+    let sha;
+    try{
+      const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path).replace(/%2F/g,'/')}`,{headers:ghHeaders()});
+      if(r.ok){ const d=await r.json(); sha=d.sha; }
+    }catch(e){}
+    const body={message,content:btoa(unescape(encodeURIComponent(content)))};
+    if(sha) body.sha=sha;
+    const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path).replace(/%2F/g,'/')}`,{method:'PUT',headers:{...ghHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error(await r.text());
+    alert('Committed and pushed successfully.');
+  }catch(e){ alert('Push failed: '+e.message); }
+}
+
+function quickPrompt(text){
+  const code=$('codeEditor').value;
+  const msg = code ? `${text}\n\nCode:\n\`\`\`\n${code}\n\`\`\`` : text;
+  $('chatInput').value=msg;
+  sendMessage();
+}
+
+function addMessage(role,content){
+  const div=document.createElement('div');
+  div.className='msg '+role;
+  div.innerHTML = role==='assistant' ? renderMarkdown(content) : escapeHtml(content).replace(/\n/g,'<br>');
+  $('chatMessages').appendChild(div);
+  $('chatMessages').scrollTop=$('chatMessages').scrollHeight;
+  return div;
+}
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function renderMarkdown(text){
+  const html = DOMPurify.sanitize(marked.parse(text||''));
+  // wrap code blocks with toolbar
+  const tmp=document.createElement('div'); tmp.innerHTML=html;
+  tmp.querySelectorAll('pre code').forEach(code=>{
+    const pre=code.parentElement;
+    const wrapper=document.createElement('div');
+    const toolbar=document.createElement('div'); toolbar.className='code-toolbar';
+    const copy=document.createElement('button'); copy.textContent='Copy Code';
+    copy.onclick=()=>{ navigator.clipboard.writeText(code.textContent); copy.textContent='Copied'; setTimeout(()=>copy.textContent='Copy Code',1200); };
+    const apply=document.createElement('button'); apply.textContent='Apply to Editor';
+    apply.onclick=()=>{ $('codeEditor').value=code.textContent; };
+    toolbar.append(copy,apply);
+    pre.parentNode.insertBefore(toolbar,pre);
+  });
+  return tmp.innerHTML;
+}
+
+async function sendMessage(){
+  const input=$('chatInput');
+  const text=input.value.trim();
+  if(!text) return;
+  input.value='';
+  addMessage('user',text);
+  messages.push({role:'user',content:text});
+  const assistantDiv=addMessage('assistant','...');
+  let acc='';
+  try{
+    const r=await fetch(`${llmBase()}/chat/completions`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':`Bearer ${storage.get('llm_key')}`},
+      body:JSON.stringify({model:storage.get('llm_model')||'qwen-3.8-27b',messages,stream:true})
+    });
+    if(!r.ok) throw new Error(await r.text());
+    const reader=r.body.getReader();
+    const decoder=new TextDecoder();
+    let buffer='';
+    assistantDiv.innerHTML='';
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) break;
+      buffer+=decoder.decode(value,{stream:true});
+      const lines=buffer.split('\n');
+      buffer=lines.pop();
+      for(const line of lines){
+        const t=line.trim();
+        if(!t.startsWith('data:')) continue;
+        const data=t.slice(5).trim();
+        if(data==='[DONE]') continue;
+        try{
+          const json=JSON.parse(data);
+          const delta=json.choices?.[0]?.delta?.content;
+          if(delta){ acc+=delta; assistantDiv.innerHTML=renderMarkdown(acc); $('chatMessages').scrollTop=$('chatMessages').scrollHeight; }
+        }catch(e){}
+      }
+    }
+    messages.push({role:'assistant',content:acc});
+  }catch(e){
+    assistantDiv.innerHTML=`<span style="color:var(--danger)">Error: ${escapeHtml(e.message)}</span>`;
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); sendMessage(); }
+});
+if(window.lucide) lucide.createIcons();
+loadSettings();
+loadRepos();
+</script>
+</body>
+</html>
